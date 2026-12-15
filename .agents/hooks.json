@@ -1,0 +1,16 @@
+{
+  "openclicky-xcode-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/check-no-xcodebuild.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

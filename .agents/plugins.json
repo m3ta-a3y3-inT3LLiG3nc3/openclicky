@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "path": ".agents/plugins",
+      "include_only": [
+        "openclicky-dev"
+      ]
+    }
+  ]
+}

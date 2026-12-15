@@ -260,14 +260,17 @@ final class CodexAgentSession: ObservableObject, Identifiable, BrowserWorkspaceA
     /// restricted execution policy as defense in depth if future context is
     /// added to that handoff.
     var usesRestrictedExecutionPolicy = false
+    /// Default fail-closed execution posture: require approval and confine
+    /// sandbox writes to workspace unless an explicit override is granted.
+    var allowUnrestrictedExecution = false
     var onOpenableFileFound: (@MainActor (URL) -> Void)?
 
     private var executionApprovalPolicy: String {
-        usesRestrictedExecutionPolicy ? "on-request" : "never"
+        (usesRestrictedExecutionPolicy || !allowUnrestrictedExecution) ? "on-request" : "never"
     }
 
     private var executionSandboxMode: String {
-        usesRestrictedExecutionPolicy ? "workspace-write" : "danger-full-access"
+        (usesRestrictedExecutionPolicy || !allowUnrestrictedExecution) ? "workspace-write" : "danger-full-access"
     }
 
     func configureRestrictedExecutionPolicy() {

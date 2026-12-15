@@ -302,10 +302,10 @@ final class CodexVoiceSession {
             "modelProvider": homeManager.modelProviderID,
             "cwd": workingDirectory.path,
             "approvalPolicy": "never",
-            "sandbox": "danger-full-access",
+            "sandbox": "workspace-write",
             "config": [
                 "approval_policy": "never",
-                "sandbox_mode": "danger-full-access"
+                "sandbox_mode": "workspace-write"
             ],
             "serviceName": "OpenClicky Voice",
             "baseInstructions": baseInstructions,

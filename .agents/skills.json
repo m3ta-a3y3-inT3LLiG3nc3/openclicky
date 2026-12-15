@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {
+      "path": "AppResources/OpenClicky/OpenClickyBundledSkills",
+      "include_only": [
+        "clicky-dev-setup-doctor",
+        "clicky-repo-operator",
+        "cua-driver"
+      ]
+    }
+  ]
+}
