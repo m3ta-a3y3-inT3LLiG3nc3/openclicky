@@ -81,6 +81,13 @@
             ReferencedContainer = "container:cursor-buddy.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <EnvironmentVariables>
+         <EnvironmentVariable
+            key = "OPENCLICKY_ALLOW_UNTRUSTED_CODEX_RUNTIME"
+            value = "1"
+            isEnabled = "YES">
+         </EnvironmentVariable>
+      </EnvironmentVariables>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

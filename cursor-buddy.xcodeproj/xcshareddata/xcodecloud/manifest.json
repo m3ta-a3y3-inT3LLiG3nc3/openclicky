@@ -1,0 +1,9 @@
+{
+  "id" : "0dd7c4e7-7cc7-4d35-abe2-68782dd0583f",
+  "targets" : [
+    {
+      "id" : "a2c2b58a-7ae4-4cbd-b903-f0d06b34e2c6",
+      "name" : "cursor-buddy"
+    }
+  ]
+}

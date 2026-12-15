@@ -64,7 +64,7 @@ expect(claudeDefault.provider.voiceBackendFamily == .claude, "claude family maps
 let codexDefault = OpenClickyModelCatalog.voiceResponseModel(withID: OpenClickyVoiceBackendFamily.codex.defaultModelID)
 expect(codexDefault.provider.voiceBackendFamily == .codex, "codex family default maps to codex family")
 expect(OpenClickyVoiceBackendFamily.apple.defaultModelID == OpenClickyModelCatalog.appleFoundationModelID, "apple default model id")
-expect(OpenClickyVoiceBackendFamily.claude.defaultModelID == "claude-haiku-4-5", "claude default model id")
+expect(OpenClickyVoiceBackendFamily.claude.defaultModelID == "fable-5", "claude default model id")
 expect(OpenClickyVoiceBackendFamily.codex.defaultModelID == OpenClickyModelCatalog.defaultCodexActionsModelID, "codex default model id")
 expect(OpenClickyVoiceBackendFamily.allCases.count == 3, "exactly three families")
 expect(Set(OpenClickyVoiceBackendFamily.allCases.map(\.rawValue)) == Set(["apple", "codex", "claude"]), "family raw values")

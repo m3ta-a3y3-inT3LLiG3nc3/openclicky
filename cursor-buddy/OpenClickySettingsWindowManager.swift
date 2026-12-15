@@ -1285,6 +1285,7 @@ struct OpenClickySettingsView: View {
 
     private var advancedProvidersPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
+            OpenClickyTextProviderPanel()
             advancedVoiceProviderPanel
 
             if shouldShowCoreProviderKeys {
