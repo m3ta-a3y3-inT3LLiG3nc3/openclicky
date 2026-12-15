@@ -1812,14 +1812,16 @@ extension CompanionManager {
         }
     }
 
-    /// Logs a response failure but stays SILENT. We never speak with
-    /// the macOS system TTS — that introduces a second voice that the
-    /// user doesn't recognize. Errors surface through logs and the
-    /// response card; the agent simply doesn't speak this turn.
+    /// Fallback voice used only when the normal (cloud/Edge) TTS fails,
+    /// so a failed turn is never silent. Retained so it isn't deallocated mid-speech.
+    private static let fallbackSpeechSynthesizer = AVSpeechSynthesizer()
+
+    /// Logs a response failure, shows it in the response bubble, and speaks
+    /// it with the macOS system voice (AVSpeechSynthesizer) as a fallback.
     func speakResponseFailureFallback(_ error: Error) {
         guard !Self.isExpectedCancellation(error) else { return }
         let message = userFacingResponseFailureMessage(for: error)
-        print("⚠️ Voice response failure (silent — no system-voice fallback): \(message)")
+        print("⚠️ Voice response failure (speaking with system-voice fallback): \(message)")
         var fields: [String: Any] = [
             "error": error.localizedDescription,
             "message": message
@@ -1838,6 +1840,10 @@ extension CompanionManager {
         )
         // Keep the failure visible in the persistent response bubble.
         updateVoiceResponseCaption(message)
+        // Fallback voice: speak the failure instead of staying silent.
+        let utterance = AVSpeechUtterance(string: message)
+        Self.fallbackSpeechSynthesizer.stopSpeaking(at: .immediate)
+        Self.fallbackSpeechSynthesizer.speak(utterance)
     }
 
     static func isExpectedCancellation(_ error: Error) -> Bool {
