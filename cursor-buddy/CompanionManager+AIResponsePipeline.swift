@@ -1816,15 +1816,55 @@ extension CompanionManager {
     /// so a failed turn is never silent. Retained so it isn't deallocated mid-speech.
     private static let fallbackSpeechSynthesizer = AVSpeechSynthesizer()
 
-    /// Logs a response failure, shows it in the response bubble, and speaks
-    /// it with the macOS system voice (AVSpeechSynthesizer) as a fallback.
+    /// Session latch. Once any TTS provider fails, the rest of this app
+    /// session uses the macOS system voice and never retries the failing
+    /// provider, so a backlog of queued announcements can't re-speak the
+    /// same error once per second.
+    static var isSystemVoiceFallbackActive = false
+    private static var lastSuppressedFailureLogAt = Date.distantPast
+
+    /// Speak `text` with the system voice. When `onlyIfIdle` is set the text
+    /// is dropped if the system voice is already talking (no pile-up).
+    func speakWithSystemVoiceFallback(_ text: String, onlyIfIdle: Bool) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if onlyIfIdle, Self.fallbackSpeechSynthesizer.isSpeaking { return }
+        Self.fallbackSpeechSynthesizer.speak(AVSpeechUtterance(string: trimmed))
+    }
+
+    /// Reports a TTS/response failure. The FIRST failure of the session is
+    /// logged, shown in the response bubble and spoken once with the macOS
+    /// system voice; the session then latches to the system voice. Every
+    /// later failure is logged (rate-limited) but never spoken again.
     func speakResponseFailureFallback(_ error: Error) {
         guard !Self.isExpectedCancellation(error) else { return }
+        let alreadyActive = Self.isSystemVoiceFallbackActive
+        Self.isSystemVoiceFallbackActive = true
         let message = userFacingResponseFailureMessage(for: error)
-        print("⚠️ Voice response failure (speaking with system-voice fallback): \(message)")
+
+        if alreadyActive {
+            // Never retry / re-speak. Log at most once per 30 s.
+            let now = Date()
+            if now.timeIntervalSince(Self.lastSuppressedFailureLogAt) >= 30 {
+                Self.lastSuppressedFailureLogAt = now
+                OpenClickyMessageLogStore.shared.append(
+                    lane: "voice",
+                    direction: "incoming",
+                    event: "voice.response_failure_suppressed",
+                    fields: [
+                        "error": error.localizedDescription,
+                        "note": "system voice fallback already active; not speaking again"
+                    ]
+                )
+            }
+            return
+        }
+
+        print("⚠️ Voice response failure (speaking once with system voice; session now on system voice): \(message)")
         var fields: [String: Any] = [
             "error": error.localizedDescription,
-            "message": message
+            "message": message,
+            "systemVoiceFallbackLatched": true
         ]
         fields.merge(ttsFailureDiagnosticFields(for: error), uniquingKeysWith: { _, new in new })
         OpenClickyMessageLogStore.shared.append(
@@ -1840,10 +1880,8 @@ extension CompanionManager {
         )
         // Keep the failure visible in the persistent response bubble.
         updateVoiceResponseCaption(message)
-        // Fallback voice: speak the failure instead of staying silent.
-        let utterance = AVSpeechUtterance(string: message)
         Self.fallbackSpeechSynthesizer.stopSpeaking(at: .immediate)
-        Self.fallbackSpeechSynthesizer.speak(utterance)
+        speakWithSystemVoiceFallback(message, onlyIfIdle: false)
     }
 
     static func isExpectedCancellation(_ error: Error) -> Bool {

@@ -15685,6 +15685,13 @@ final class CompanionManager: ObservableObject {
         executionStartedAt: Date? = nil,
         extra: [String: Any] = [:]
     ) {
+        // After any TTS failure this session is on the system voice. Do not
+        // re-try the failing provider (that caused one failure per queued
+        // announcement). Speak only if the system voice is idle.
+        if Self.isSystemVoiceFallbackActive {
+            speakWithSystemVoiceFallback(text, onlyIfIdle: true)
+            return
+        }
         if interruptExisting {
             interruptCurrentVoiceResponse()
         }
