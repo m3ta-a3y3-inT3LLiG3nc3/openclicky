@@ -198,6 +198,7 @@ struct OpenClickySettingsView: View {
     @AppStorage(AppBundleConfiguration.userDeepgramTTSVoiceDefaultsKey) private var userDeepgramTTSVoice = "aura-2-thalia-en"
     @AppStorage(AppBundleConfiguration.userDeepgramVoiceAgentThinkModelDefaultsKey) private var userDeepgramVoiceAgentThinkModel = "gpt-4o-mini"
     @AppStorage(AppBundleConfiguration.userVoiceResponseCaptionsEnabledDefaultsKey) private var voiceResponseCaptionsEnabled = false
+    @AppStorage(AppBundleConfiguration.userKeepResponseWindowOpenDefaultsKey) private var keepResponseWindowOpen = true
     @AppStorage(AppBundleConfiguration.userVoiceResponseCaptionFontDefaultsKey) private var voiceResponseCaptionFontRawValue = OpenClickyResponseCaptionFont.fallback.rawValue
     @AppStorage(AppBundleConfiguration.userVoiceResponseCaptionOpacityDefaultsKey) private var voiceResponseCaptionOpacity = AppBundleConfiguration.defaultVoiceResponseCaptionOpacity
     @AppStorage(AppBundleConfiguration.userAppFontDefaultsKey) private var appFontRawValue = OpenClickyResponseCaptionFont.fallback.rawValue
@@ -591,6 +592,13 @@ struct OpenClickySettingsView: View {
                             .frame(width: 42, alignment: .trailing)
                     }
                 }
+
+                toggleRow(
+                    title: "Keep response window open",
+                    subtitle: "The on-screen reply stays up until you close it (x button or Esc) or send your next prompt. Turn off to auto-hide after a few seconds.",
+                    systemImageName: "pin",
+                    isOn: $keepResponseWindowOpen
+                )
 
                 toggleRow(
                     title: "Caption every spoken response",

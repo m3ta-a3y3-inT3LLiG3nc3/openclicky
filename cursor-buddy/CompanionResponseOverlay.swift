@@ -20,6 +20,8 @@ final class CompanionResponseOverlayViewModel: ObservableObject {
     @Published var isShowingResponse: Bool = false
     @Published var providerFamily: OpenClickyVoiceBackendFamily?
     weak var companion: CompanionManager?
+    // Set by the manager; invoked by the close button.
+    var onDismiss: (() -> Void)?
 }
 
 // MARK: - Overlay Manager
@@ -38,6 +40,15 @@ final class CompanionResponseOverlayManager {
     /// Optional callback when the bubble fully hides (auto-fade or explicit).
     var onHidden: (() -> Void)?
 
+    // When true (default) the bubble stays on screen after the reply finishes
+    // until the user dismisses it (close button or Escape) or sends the next
+    // prompt. Setting: Settings > Voice > "Keep response window open".
+    var isPersistent: Bool {
+        UserDefaults.standard.object(forKey: AppBundleConfiguration.userKeepResponseWindowOpenDefaultsKey) as? Bool ?? true
+    }
+    private var escapeLocalMonitor: Any?
+    private var escapeGlobalMonitor: Any?
+
     /// The horizontal offset from the cursor to the left edge of the overlay panel.
     private let cursorOffsetX: CGFloat = 22
     /// The vertical offset from the cursor downward to the top edge of the overlay panel.
@@ -47,6 +58,7 @@ final class CompanionResponseOverlayManager {
 
     func bind(companion: CompanionManager) {
         overlayViewModel.companion = companion
+        overlayViewModel.onDismiss = { [weak self] in self?.hideOverlay() }
         overlayViewModel.providerFamily = companion.selectedVoiceBackendFamily
     }
 
@@ -68,6 +80,7 @@ final class CompanionResponseOverlayManager {
     }
 
     func updateStreamingText(_ accumulatedText: String) {
+        if isVisible { startCursorTracking() }
         // Mid-stream updates must cancel any pending auto-hide so an earlier
         // chunk's timer cannot fade the bubble while text is still arriving.
         cancelPendingAutoHide()
@@ -81,12 +94,40 @@ final class CompanionResponseOverlayManager {
     /// Schedule hide after `holdSeconds` of inactivity. Always cancels any
     /// previous pending hide first so only the latest schedule can fire.
     func finishStreaming(holdSeconds: TimeInterval = ResponseOverlayAutoHidePolicy.defaultHoldSeconds) {
+        if isPersistent {
+            // Stay up: no timer, stop following the cursor so the text can be
+            // read and the close control clicked, and arm Escape-to-dismiss.
+            cancelPendingAutoHide()
+            overlayPanel?.alphaValue = 1
+            stopCursorTracking()
+            installEscapeMonitors()
+            return
+        }
         scheduleAutoHide(after: holdSeconds)
+    }
+
+    private func installEscapeMonitors() {
+        guard escapeLocalMonitor == nil, escapeGlobalMonitor == nil else { return }
+        escapeLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.keyCode == 53 { self?.hideOverlay(); return nil }
+            return event
+        }
+        escapeGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.keyCode == 53 { Task { @MainActor in self?.hideOverlay() } }
+        }
+    }
+
+    private func removeEscapeMonitors() {
+        if let m = escapeLocalMonitor { NSEvent.removeMonitor(m) }
+        if let m = escapeGlobalMonitor { NSEvent.removeMonitor(m) }
+        escapeLocalMonitor = nil
+        escapeGlobalMonitor = nil
     }
 
     func hideOverlay() {
         cancelPendingAutoHide()
         stopCursorTracking()
+        removeEscapeMonitors()
         overlayViewModel.isShowingResponse = false
         overlayViewModel.streamingResponseText = ""
         overlayPanel?.orderOut(nil)
@@ -276,12 +317,22 @@ private struct CompanionResponseOverlayView: View {
     var body: some View {
         if viewModel.isShowingResponse {
             VStack(alignment: .leading, spacing: 6) {
-                if let companion = viewModel.companion {
-                    OpenClickyVoiceBackendSelector(companion: companion, style: .compact)
-                } else if let family = viewModel.providerFamily {
-                    Text(family.displayName)
-                        .font(.system(size: 9, weight: .semibold, design: .rounded))
-                        .foregroundColor(DS.Colors.textTertiary)
+                HStack(alignment: .center, spacing: 6) {
+                    if let companion = viewModel.companion {
+                        OpenClickyVoiceBackendSelector(companion: companion, style: .compact)
+                    } else if let family = viewModel.providerFamily {
+                        Text(family.displayName)
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .foregroundColor(DS.Colors.textTertiary)
+                    }
+                    Spacer(minLength: 0)
+                    Button(action: { viewModel.onDismiss?() }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 14))
+                            .foregroundColor(DS.Colors.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Close (Esc)")
                 }
 
                 Text(viewModel.streamingResponseText.isEmpty ? "..." : viewModel.streamingResponseText)

@@ -25,6 +25,7 @@ nonisolated enum AppBundleConfiguration {
     static let openClickyVoicePlaybackVolumeDefaultsKey = "openClickyVoicePlaybackVolume"
     static let defaultVoicePlaybackVolume = 0.45
     static let userSpeculativePreFireDefaultsKey = "openClickySpeculativePreFireEnabled"
+    static let userKeepResponseWindowOpenDefaultsKey = "openClickyKeepResponseWindowOpen"
     static let userVoiceResponseCaptionsEnabledDefaultsKey = "openClickyVoiceResponseCaptionsEnabled"
     static let userVoiceResponseCaptionFontDefaultsKey = "openClickyVoiceResponseCaptionFont"
     static let userVoiceResponseCaptionOpacityDefaultsKey = "openClickyVoiceResponseCaptionOpacity"

@@ -1836,6 +1836,8 @@ extension CompanionManager {
             rawText: message,
             contextTitle: lastTranscript ?? ""
         )
+        // Keep the failure visible in the persistent response bubble.
+        updateVoiceResponseCaption(message)
     }
 
     static func isExpectedCancellation(_ error: Error) -> Bool {

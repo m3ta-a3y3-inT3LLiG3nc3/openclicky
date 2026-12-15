@@ -5279,7 +5279,11 @@ final class CompanionManager: ObservableObject {
         pendingRealtimeBidirectionalFinishSource = nil
         realtimeBidirectionalVoiceCaptureStartedAt = nil
         realtimeBidirectionalVoiceStartedAsInterrupt = false
-        clearVoiceResponseCaptionAndInteractiveBubble()
+        if responseOverlayManager.isPersistent {
+            clearVoiceResponseCaption()
+        } else {
+            clearVoiceResponseCaptionAndInteractiveBubble()
+        }
         currentAudioPowerLevel = 0
         wakeWordAudioDucker.restore(reason: "realtime_released_\(reason)")
         voiceState = .idle
@@ -15626,7 +15630,7 @@ final class CompanionManager: ObservableObject {
     /// Clears the cursor-following caption only. Does NOT dismiss the interactive
     /// provider-selector bubble — that has its own longer auto-hide hold so the
     /// user can still switch Apple/Codex/Claude after speech ends.
-    private func clearVoiceResponseCaption() {
+    func clearVoiceResponseCaption() {
         externalProxyClearTask?.cancel()
         externalProxyClearTask = nil
         cursorOverlayState.externalPrimaryCaptionText = nil
@@ -15759,7 +15763,11 @@ final class CompanionManager: ObservableObject {
                     self.clearVoiceResponseCaptionAndInteractiveBubble()
                     return
                 }
-                self.clearVoiceResponseCaptionAndInteractiveBubble()
+                if self.responseOverlayManager.isPersistent {
+                    self.clearVoiceResponseCaption()
+                } else {
+                    self.clearVoiceResponseCaptionAndInteractiveBubble()
+                }
                 speakResponseFailureFallback(error)
                 if let route {
                     var stageFields = extra
