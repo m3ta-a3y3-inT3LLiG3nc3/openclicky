@@ -1794,6 +1794,7 @@ nonisolated enum OpenClickyTTSProvider: String, CaseIterable, Identifiable {
     case cartesia = "cartesia"
     case deepgram = "deepgram"
     case microsoftEdge = "microsoft_edge"
+    case voiceStudio = "voicestudio"
     var id: String { rawValue }
     var displayName: String {
         switch self {
@@ -1802,6 +1803,7 @@ nonisolated enum OpenClickyTTSProvider: String, CaseIterable, Identifiable {
         case .cartesia: return "Cartesia"
         case .deepgram: return "Deepgram Aura"
         case .microsoftEdge: return "Microsoft Edge"
+        case .voiceStudio: return "VoiceStudio"
         }
     }
     static func resolve(_ raw: String?) -> OpenClickyTTSProvider {

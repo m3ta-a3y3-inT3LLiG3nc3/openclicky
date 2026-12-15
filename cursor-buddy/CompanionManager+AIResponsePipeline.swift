@@ -1344,7 +1344,7 @@ extension CompanionManager {
         // cached opener only when the user has asked a real multi-word
         // question or investigation. Short acknowledgements stay crisp.
         switch ttsProvider {
-        case .cartesia, .elevenLabs, .microsoftEdge, .deepgram:
+        case .cartesia, .elevenLabs, .microsoftEdge, .deepgram, .voiceStudio:
             return wordCount >= 6
         case .openAIRealtime:
             return false

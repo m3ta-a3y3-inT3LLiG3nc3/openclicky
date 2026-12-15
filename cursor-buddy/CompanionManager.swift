@@ -829,6 +829,13 @@ final class CompanionManager: ObservableObject {
         )
     }()
 
+    private lazy var voiceStudioTTSClient: VoiceStudioTTSClient = {
+        return VoiceStudioTTSClient(
+            voiceID: AppBundleConfiguration.voiceStudioVoice(),
+            baseURL: AppBundleConfiguration.voiceStudioBaseURL()
+        )
+    }()
+
     lazy var openAIRealtimeSpeechClient: OpenAIRealtimeSpeechClient = {
         return OpenAIRealtimeSpeechClient(
             apiKey: AppBundleConfiguration.openAIAPIKey(),
@@ -879,6 +886,7 @@ final class CompanionManager: ObservableObject {
         case .cartesia:   return cartesiaTTSClient
         case .deepgram:   return activeDeepgramTTSClient
         case .microsoftEdge: return microsoftEdgeTTSClient
+        case .voiceStudio: return voiceStudioTTSClient
         }
     }
 
@@ -892,6 +900,7 @@ final class CompanionManager: ObservableObject {
         case .cartesia:   return "CartesiaTTSClient"
         case .deepgram:   return "DeepgramTTSClient"
         case .microsoftEdge: return "MicrosoftEdgeTTSClient"
+        case .voiceStudio: return "VoiceStudioTTSClient"
         }
     }
 
@@ -902,6 +911,7 @@ final class CompanionManager: ObservableObject {
         case .cartesia:   return "CartesiaTTSClient.speakText"
         case .deepgram:   return "DeepgramTTSClient.speakText"
         case .microsoftEdge: return "MicrosoftEdgeTTSClient.speakText"
+        case .voiceStudio: return "VoiceStudioTTSClient.speakText"
         }
     }
 
@@ -912,6 +922,7 @@ final class CompanionManager: ObservableObject {
         case .cartesia:   return "CartesiaTTSClient.beginStreamingResponse"
         case .deepgram:   return "DeepgramTTSClient.beginStreamingResponse"
         case .microsoftEdge: return "MicrosoftEdgeTTSClient.beginStreamingResponse"
+        case .voiceStudio: return "VoiceStudioTTSClient.beginStreamingResponse"
         }
     }
 
@@ -929,6 +940,26 @@ final class CompanionManager: ObservableObject {
             thinkModel: AppBundleConfiguration.deepgramVoiceAgentThinkModel()
         )
         warmDeepgramTTSClientIfActive()
+    }
+
+    func setVoiceStudioVoice(_ voice: String) {
+        let trimmed = voice.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            UserDefaults.standard.removeObject(forKey: AppBundleConfiguration.userVoiceStudioVoiceDefaultsKey)
+        } else {
+            UserDefaults.standard.set(trimmed, forKey: AppBundleConfiguration.userVoiceStudioVoiceDefaultsKey)
+        }
+        voiceStudioTTSClient.updateConfiguration(apiKey: nil, voiceID: AppBundleConfiguration.voiceStudioVoice())
+    }
+
+    func setVoiceStudioBaseURL(_ url: String) {
+        let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            UserDefaults.standard.removeObject(forKey: AppBundleConfiguration.userVoiceStudioURLDefaultsKey)
+        } else {
+            UserDefaults.standard.set(trimmed, forKey: AppBundleConfiguration.userVoiceStudioURLDefaultsKey)
+        }
+        voiceStudioTTSClient.updateBaseURL(AppBundleConfiguration.voiceStudioBaseURL())
     }
 
     func setMicrosoftEdgeVoiceID(_ voiceID: String) {

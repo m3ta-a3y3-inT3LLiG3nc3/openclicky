@@ -16,6 +16,8 @@ nonisolated enum AppBundleConfiguration {
     static let userCartesiaVoiceIDDefaultsKey = "openClickyCartesiaVoiceID"
     static let userOpenAIRealtimeVoiceIDDefaultsKey = "openClickyOpenAIRealtimeVoiceID"
     static let userMicrosoftEdgeVoiceIDDefaultsKey = "openClickyMicrosoftEdgeVoiceID"
+    static let userVoiceStudioVoiceDefaultsKey = "openClickyVoiceStudioVoice"
+    static let userVoiceStudioURLDefaultsKey = "openClickyVoiceStudioURL"
     /// Deepgram TTS reuses the existing Deepgram STT API key
     /// (`userDeepgramAPIKeyDefaultsKey`). Only the voice/model is
     /// TTS-specific.
@@ -375,6 +377,16 @@ nonisolated enum AppBundleConfiguration {
         ) ?? localDevelopmentEnvironmentValue(forKey: "MICROSOFT_EDGE_VOICE_ID")
             ?? localDevelopmentEnvironmentValue(forKey: "EDGE_TTS_VOICE")
         ?? "en-US-EmmaMultilingualNeural"
+    }
+
+    /// VoiceStudio voice profile name or id. Defaults to the "JARVIS" designed voice.
+    static func voiceStudioVoice() -> String {
+        userDefaultsValue(forKey: userVoiceStudioVoiceDefaultsKey) ?? "JARVIS"
+    }
+
+    /// Local VoiceStudio backend (OpenAI-compatible /v1/audio/speech).
+    static func voiceStudioBaseURL() -> String {
+        userDefaultsValue(forKey: userVoiceStudioURLDefaultsKey) ?? "http://127.0.0.1:3900"
     }
 
     private static func userDefaultsBool(forKey key: String, defaultValue: Bool) -> Bool {

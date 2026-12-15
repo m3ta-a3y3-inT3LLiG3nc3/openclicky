@@ -125,6 +125,8 @@ nonisolated enum OpenClickyProfileCatalog {
             return AppBundleConfiguration.userOpenAIRealtimeVoiceIDDefaultsKey
         case .microsoftEdge:
             return AppBundleConfiguration.userMicrosoftEdgeVoiceIDDefaultsKey
+        case .voiceStudio:
+            return AppBundleConfiguration.userVoiceStudioVoiceDefaultsKey
         case .deepgram:
             return AppBundleConfiguration.userDeepgramTTSVoiceDefaultsKey
         case .none:

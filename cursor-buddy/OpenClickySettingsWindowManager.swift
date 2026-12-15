@@ -195,6 +195,8 @@ struct OpenClickySettingsView: View {
     @AppStorage(AppBundleConfiguration.userCartesiaVoiceIDDefaultsKey) private var userCartesiaVoiceID = ""
     @AppStorage(AppBundleConfiguration.userOpenAIRealtimeVoiceIDDefaultsKey) private var userOpenAIRealtimeVoiceID = "cedar"
     @AppStorage(AppBundleConfiguration.userMicrosoftEdgeVoiceIDDefaultsKey) private var userMicrosoftEdgeVoiceID = "en-US-EmmaMultilingualNeural"
+    @AppStorage(AppBundleConfiguration.userVoiceStudioVoiceDefaultsKey) private var userVoiceStudioVoice = "JARVIS"
+    @AppStorage(AppBundleConfiguration.userVoiceStudioURLDefaultsKey) private var userVoiceStudioURL = "http://127.0.0.1:3900"
     @AppStorage(AppBundleConfiguration.userDeepgramTTSVoiceDefaultsKey) private var userDeepgramTTSVoice = "aura-2-thalia-en"
     @AppStorage(AppBundleConfiguration.userDeepgramVoiceAgentThinkModelDefaultsKey) private var userDeepgramVoiceAgentThinkModel = "gpt-4o-mini"
     @AppStorage(AppBundleConfiguration.userVoiceResponseCaptionsEnabledDefaultsKey) private var voiceResponseCaptionsEnabled = false
@@ -975,7 +977,7 @@ struct OpenClickySettingsView: View {
 
     private var visiblePlaybackProviders: [OpenClickyTTSProvider] {
         if isLocalVoiceRoute {
-            return [.microsoftEdge]
+            return [.microsoftEdge, .voiceStudio]
         }
         return OpenClickyTTSProvider.allCases.filter { $0 != .openAIRealtime }
     }
@@ -1189,6 +1191,33 @@ struct OpenClickySettingsView: View {
                         text: Binding(
                             get: { userDeepgramTTSVoice },
                             set: { userDeepgramTTSVoice = $0; companionManager.setDeepgramTTSVoice($0) }
+                        )
+                    )
+                case .voiceStudio:
+                    Text("VoiceStudio speaks with a voice from your local VoiceStudio app (no API key). If it is not running, replies fall back to the macOS system voice.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+
+                    textFieldRow(
+                        title: "VoiceStudio voice",
+                        subtitle: "Voice profile name or id from VoiceStudio, e.g. JARVIS.",
+                        systemImageName: "person.wave.2",
+                        placeholder: "JARVIS",
+                        text: Binding(
+                            get: { userVoiceStudioVoice },
+                            set: { userVoiceStudioVoice = $0; companionManager.setVoiceStudioVoice($0) }
+                        )
+                    )
+
+                    textFieldRow(
+                        title: "VoiceStudio server",
+                        subtitle: "Local VoiceStudio backend address.",
+                        systemImageName: "network",
+                        placeholder: "http://127.0.0.1:3900",
+                        text: Binding(
+                            get: { userVoiceStudioURL },
+                            set: { userVoiceStudioURL = $0; companionManager.setVoiceStudioBaseURL($0) }
                         )
                     )
                 case .microsoftEdge:
