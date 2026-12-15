@@ -1829,7 +1829,26 @@ extension CompanionManager {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         if onlyIfIdle, Self.fallbackSpeechSynthesizer.isSpeaking { return }
-        Self.fallbackSpeechSynthesizer.speak(AVSpeechUtterance(string: trimmed))
+        let utterance = AVSpeechUtterance(string: trimmed)
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+        let preferredNames = ["Daniel", "Reed (English (UK))", "Eddy (English (UK))"]
+        utterance.voice = preferredNames.lazy.compactMap { name in
+            voices.first { $0.name == name }
+        }.first ?? AVSpeechSynthesisVoice(language: "en-GB")
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.84
+        utterance.pitchMultiplier = 0.94
+        utterance.preUtteranceDelay = 0.04
+        utterance.postUtteranceDelay = 0.08
+        Self.fallbackSpeechSynthesizer.speak(utterance)
+    }
+
+    /// A deliberate provider switch is a recovery action. Clear the old
+    /// provider's circuit breaker so the newly selected engine is actually
+    /// tried instead of leaving the app stuck on the system voice until quit.
+    func resetSystemVoiceFallback() {
+        Self.fallbackSpeechSynthesizer.stopSpeaking(at: .immediate)
+        Self.isSystemVoiceFallbackActive = false
+        Self.lastSuppressedFailureLogAt = .distantPast
     }
 
     /// Reports a TTS/response failure. The FIRST failure of the session is

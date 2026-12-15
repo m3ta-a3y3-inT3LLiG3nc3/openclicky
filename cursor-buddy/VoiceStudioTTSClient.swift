@@ -19,6 +19,9 @@ final class VoiceStudioTTSClient: OpenClickyTTSClient {
     nonisolated static let streamSampleRate: Double = 24_000
     nonisolated static let defaultBaseURL = "http://127.0.0.1:3900"
     nonisolated static let defaultVoice = "JARVIS"
+    /// VoiceStudio's neutral 1.0 delivery is noticeably rushed for assistant
+    /// replies. Keep the local JARVIS route measured and conversational.
+    private nonisolated static let conversationalSpeed = 0.65
     private nonisolated static let unavailableCooldown: TimeInterval = 120
 
     /// VoiceStudio voice profile name or id (e.g. "JARVIS").
@@ -226,7 +229,21 @@ final class VoiceStudioTTSClient: OpenClickyTTSClient {
 
     private func speakWithSystemVoice(_ text: String) {
         // Queues behind any sentence already being spoken; never an error message.
-        Self.systemVoice.speak(AVSpeechUtterance(string: text))
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = Self.preferredSystemFallbackVoice()
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.84
+        utterance.pitchMultiplier = 0.94
+        utterance.preUtteranceDelay = 0.04
+        utterance.postUtteranceDelay = 0.08
+        Self.systemVoice.speak(utterance)
+    }
+
+    private static func preferredSystemFallbackVoice() -> AVSpeechSynthesisVoice? {
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+        let preferredNames = ["Daniel", "Reed (English (UK))", "Eddy (English (UK))"]
+        return preferredNames.lazy.compactMap { name in
+            voices.first { $0.name == name }
+        }.first ?? AVSpeechSynthesisVoice(language: "en-GB")
     }
 
     private nonisolated static func isCancellation(_ error: Error) -> Bool {
@@ -262,6 +279,7 @@ final class VoiceStudioTTSClient: OpenClickyTTSClient {
             "model": "omnivoice",
             "input": String(text.prefix(4000)),
             "voice": voice,
+            "speed": conversationalSpeed,
             "response_format": "wav"
         ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)

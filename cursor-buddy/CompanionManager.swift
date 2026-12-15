@@ -987,6 +987,7 @@ final class CompanionManager: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.voiceTTSClient.stopPlayback()
+            self.resetSystemVoiceFallback()
             self.selectedTTSProvider = provider
             UserDefaults.standard.set(provider.rawValue, forKey: AppBundleConfiguration.userTTSProviderDefaultsKey)
             if provider == .deepgram {
