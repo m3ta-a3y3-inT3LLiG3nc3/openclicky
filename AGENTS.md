@@ -86,3 +86,13 @@ swiftc -parse <relevant Swift source files>
 ```
 
 Do not launch unsigned or throwaway builds for TCC permission testing.
+
+<!-- BEGIN DELIVERABLES-RULE 2026-12-15 (approved by C0ach via QB: a0671881-7398-4a53-bfce-914e7e4d360c) -->
+## 7. Deliverables Rule (all agents: Hey Clicky, OpenClicky, Roamies, QB)
+- One folder per task: `~/Roamies/Agents/<YYYY-MM-DD Task title>/` with `files/` (finished, clearly named, one copy), `work/` (scratch), `inputs/`.
+- Every deliverable must be openable (normal extension, non-empty, real path); read it back; give C0ach the full path in the reply.
+- Add a `README.md` in the task folder (date, agent, ICM lane, status). Bank substantive runs in `50-Records/Sessions/<agent>/`.
+- Name the ICM lane. Non-restricted deliverables may be linked into the lane home; restricted lanes (life-ops, health, family, credentials) stay local and never go to Tana or cloud tools.
+- Register non-restricted deliverables in Tana as PROPOSALS only (createItems, autoApprove=false). Never auto-apply.
+- Anything awaiting approval is marked `DRAFT - awaiting approval`; outside-facing text `DRAFT - not approved`. Never send, post or publish from a task folder.
+<!-- END DELIVERABLES-RULE -->
