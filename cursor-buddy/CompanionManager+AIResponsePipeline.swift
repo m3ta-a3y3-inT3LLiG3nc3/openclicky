@@ -847,7 +847,10 @@ extension CompanionManager {
                 let dimensionInfo = " (image dimensions: \(capture.screenshotWidthInPixels)x\(capture.screenshotHeightInPixels) pixels)"
                 return (data: capture.imageData, label: capture.label + dimensionInfo)
             }
-            let historyForAPI = voiceConversationHistoryForAPI()
+            // Tutor observations look at the screen fresh each time. Feeding the
+            // persisted voice archive (mostly earlier tutor lines) back in made the
+            // tutor repeat yesterday's steps after every relaunch.
+            let historyForAPI: [(userPlaceholder: String, assistantResponse: String)] = []
 
             let fullResponseText = try await analyzeVoiceResponse(
                 images: labeledImages,
@@ -884,10 +887,15 @@ extension CompanionManager {
                 print("Tutor pointing: (\(Int(pointCoordinate.x)), \(Int(pointCoordinate.y)))")
             }
 
-            rememberVoiceExchange(
-                userTranscript: "[tutor observation]",
-                assistantResponse: spokenText,
-                reason: "tutor_observation"
+            // Log tutor lines, but keep them out of the voice conversation memory
+            // so they are not persisted and replayed into later turns.
+            OpenClickyMessageLogStore.shared.appendConversationTurn(
+                lane: "voice",
+                direction: "outgoing",
+                role: "assistant",
+                text: spokenText,
+                source: "tutor_observation",
+                title: "Voice conversation"
             )
 
             if !spokenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

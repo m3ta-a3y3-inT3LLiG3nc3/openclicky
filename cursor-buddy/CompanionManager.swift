@@ -3808,6 +3808,11 @@ final class CompanionManager: ObservableObject {
 
     private func resumeRestoredAgentTasksIfNeeded(trigger: String) {
         pendingRelaunchableAgentResumeTask = nil
+        // Automatic resume re-ran old tasks on every launch (nesting
+        // "Resume this task..." prompts) and then spoke/notified their
+        // outcomes again. Interrupted tasks stay in the dock with a Resume
+        // button; automatic resume is opt-in via this default.
+        guard UserDefaults.standard.bool(forKey: "openClickyAutoResumeInterruptedAgentTasks") else { return }
         let sessionsToResume = codexAgentSessions.filter { session in
             session.canResumeAfterRelaunch
                 && !archivedSessionIDs.contains(session.id)
