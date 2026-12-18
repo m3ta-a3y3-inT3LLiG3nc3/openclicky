@@ -635,6 +635,7 @@ final class CompanionManager: ObservableObject {
     /// Environment fallback supports Xcode schemes and local launch scripts.
     private static let anthropicAPIKey = AppBundleConfiguration.anthropicAPIKey()
     private static let openAIAPIKey = AppBundleConfiguration.openAIAPIKey()
+    private static let geminiAPIKey = AppBundleConfiguration.geminiAPIKey()
     private static let elevenLabsAPIKey = AppBundleConfiguration.elevenLabsAPIKey()
     private static let elevenLabsVoiceID = AppBundleConfiguration.elevenLabsVoiceID()
     private static let tutorModeDefaultsKey = "isTutorModeEnabled"
@@ -658,6 +659,15 @@ final class CompanionManager: ObservableObject {
             apiKey: Self.openAIAPIKey,
             model: modelOption.id,
             maxOutputTokens: modelOption.maxOutputTokens
+        )
+    }()
+
+    lazy var geminiAPI: GeminiAPI = {
+        let modelOption = OpenClickyModelCatalog.voiceResponseModel(withID: selectedModel)
+        return GeminiAPI(
+            apiKey: Self.geminiAPIKey,
+            model: modelOption.provider == .gemini ? modelOption.id : OpenClickyModelCatalog.defaultGeminiResponseModelID,
+            maxOutputTokens: modelOption.provider == .gemini ? modelOption.maxOutputTokens : 65_536
         )
     }()
 
@@ -1866,6 +1876,9 @@ final class CompanionManager: ObservableObject {
             }
         case .deepgram:
             deepgramVoiceAgentClient.warmUpConnection()
+        case .gemini:
+            // Direct Gemini HTTPS API; no local runtime to warm.
+            break
         }
     }
 
@@ -1917,6 +1930,9 @@ final class CompanionManager: ObservableObject {
                 voiceID: AppBundleConfiguration.deepgramTTSVoice(),
                 thinkModel: AppBundleConfiguration.deepgramVoiceAgentThinkModel()
             )
+        case .gemini:
+            geminiAPI.model = modelOption.id
+            geminiAPI.maxOutputTokens = modelOption.maxOutputTokens
         }
     }
 
@@ -2219,6 +2235,11 @@ final class CompanionManager: ObservableObject {
         codexAgentSessions.forEach { $0.stop(reason: "api_key_reconfigured") }
     }
 
+    func setGeminiAPIKey(_ apiKey: String) {
+        persistOptionalSecret(apiKey, defaultsKey: AppBundleConfiguration.userGeminiAPIKeyDefaultsKey)
+        geminiAPI.setAPIKey(AppBundleConfiguration.geminiAPIKey())
+    }
+
     private func persistOptionalSecret(_ value: String, defaultsKey: String) {
         AppBundleConfiguration.persistSecret(value, defaultsKey: defaultsKey)
     }
@@ -2351,6 +2372,10 @@ final class CompanionManager: ObservableObject {
             codexVoiceSession.model = selectedVoiceResponseModel.id
             if selectedVoiceResponseModel.provider == .codex || AppBundleConfiguration.openAIAPIKey() == nil {
                 codexVoiceSession.warmUp(systemPrompt: currentVoiceResponseSystemPrompt())
+            }
+        case .gemini:
+            if AppBundleConfiguration.geminiAPIKey() != nil {
+                _ = geminiAPI
             }
         }
         // Force-init the active TTS provider and prime its TLS
@@ -4375,6 +4400,12 @@ final class CompanionManager: ObservableObject {
             fields["transport"] = "codex_app_server_stdio"
             fields["streamingMethod"] = "codex_app_server_agentMessage_delta"
             fields["apiKeyFallback"] = AppBundleConfiguration.openAIAPIKey() != nil
+        case .gemini:
+            fields["executionMethod"] = "GeminiAPI.analyzeImageStreaming"
+            fields["authMode"] = AppBundleConfiguration.geminiAPIKey() != nil ? "gemini_api_key_primary" : "gemini_api_key_missing"
+            fields["transport"] = "sse"
+            fields["streamingMethod"] = "URLSession.bytes"
+            fields["provider"] = "gemini"
         }
 
         return fields

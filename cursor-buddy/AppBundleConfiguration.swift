@@ -10,6 +10,7 @@ import Security
 
 nonisolated enum AppBundleConfiguration {
     static let userAnthropicAPIKeyDefaultsKey = "openClickyAnthropicAPIKey"
+    static let userGeminiAPIKeyDefaultsKey = "openClickyGeminiAPIKey"
     static let userElevenLabsAPIKeyDefaultsKey = "openClickyElevenLabsAPIKey"
     static let userElevenLabsVoiceIDDefaultsKey = "openClickyElevenLabsVoiceID"
     static let userCartesiaAPIKeyDefaultsKey = "openClickyCartesiaAPIKey"
@@ -157,6 +158,14 @@ nonisolated enum AppBundleConfiguration {
             forKey: "OpenAIAPIKey",
             environmentKeys: ["OPENAI_API_KEY"]
         ) ?? localDevelopmentEnvironmentValue(forKey: "OPENAI_API_KEY")
+    }
+
+    static func geminiAPIKey() -> String? {
+        userDefaultsValue(forKey: userGeminiAPIKeyDefaultsKey) ?? stringValue(
+            forKey: "GeminiAPIKey",
+            environmentKeys: ["GEMINI_API_KEY", "GOOGLE_API_KEY"]
+        ) ?? localDevelopmentEnvironmentValue(forKey: "GEMINI_API_KEY")
+            ?? localDevelopmentEnvironmentValue(forKey: "GOOGLE_API_KEY")
     }
 
     static func gogKeyringPassword() -> String? {
@@ -466,6 +475,7 @@ nonisolated enum AppBundleConfiguration {
 
     private static let keychainBackedDefaultsKeys: Set<String> = [
         userAnthropicAPIKeyDefaultsKey,
+        userGeminiAPIKeyDefaultsKey,
         userElevenLabsAPIKeyDefaultsKey,
         userCartesiaAPIKeyDefaultsKey,
         userCodexAgentAPIKeyDefaultsKey,

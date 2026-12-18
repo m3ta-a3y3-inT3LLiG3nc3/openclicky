@@ -73,6 +73,21 @@ let speech = OpenClickyModelCatalog.voiceResponseModel(withID: OpenClickyModelCa
 expect(OpenClickyModelCatalog.isSpeechModelID(speech.id), "default speech is speech model")
 expect(speech.provider == .openAI, "realtime speech provider is openAI")
 
+// --- Gemini provider catalog entries ---
+let geminiFlash = OpenClickyModelCatalog.voiceResponseModel(withID: "gemini-2.5-flash")
+expect(geminiFlash.id == "gemini-2.5-flash", "gemini-2.5-flash resolves")
+expect(geminiFlash.provider == .gemini, "gemini-2.5-flash has provider .gemini")
+expect(geminiFlash.provider.displayName == "Gemini", "gemini display name is Gemini")
+expect(geminiFlash.provider.voiceBackendFamily == nil, "gemini stays outside three-way local backend switch")
+expect(geminiFlash.maxOutputTokens >= 64_000, "gemini-2.5-flash has non-short TTS budget")
+expect(!OpenClickyModelCatalog.isSpeechModelID(geminiFlash.id), "gemini-2.5-flash is not a realtime speech model")
+
+let geminiPro = OpenClickyModelCatalog.voiceResponseModel(withID: "gemini-2.5-pro")
+expect(geminiPro.id == "gemini-2.5-pro", "gemini-2.5-pro resolves")
+expect(geminiPro.provider == .gemini, "gemini-2.5-pro has provider .gemini")
+expect(OpenClickyModelCatalog.normalizedModelID("gemini-pro") == "gemini-2.5-pro", "gemini-pro alias normalizes")
+expect(OpenClickyModelCatalog.normalizedModelID("gemini-flash") == "gemini-2.5-flash", "gemini-flash alias normalizes")
+
 // --- Discovery ---
 let rows = OpenClickyProviderDiscovery.availability()
 expect(rows.count == 3, "discovery returns 3 rows")

@@ -1143,6 +1143,15 @@ extension CompanionManager {
                 userPrompt: userPrompt,
                 onTextChunk: onTextChunk
             )
+        case .gemini:
+            return try await analyzeGeminiResponse(
+                images: images,
+                model: selectedVoiceResponseModel.id,
+                systemPrompt: systemPrompt,
+                conversationHistory: conversationHistory,
+                userPrompt: userPrompt,
+                onTextChunk: onTextChunk
+            )
         }
     }
 
@@ -1290,6 +1299,36 @@ extension CompanionManager {
         let modelOption = OpenClickyModelCatalog.codexVoiceSessionModel(withID: model)
         codexVoiceSession.model = modelOption.id
         let (text, _) = try await codexVoiceSession.analyzeImageStreaming(
+            images: images,
+            systemPrompt: systemPrompt,
+            conversationHistory: conversationHistory,
+            userPrompt: userPrompt,
+            onTextChunk: onTextChunk
+        )
+        return text
+    }
+
+    private func analyzeGeminiResponse(
+        images: [(data: Data, label: String)],
+        model: String,
+        systemPrompt: String,
+        conversationHistory: [(userPlaceholder: String, assistantResponse: String)] = [],
+        userPrompt: String,
+        onTextChunk: @MainActor @Sendable @escaping (String) -> Void
+    ) async throws -> String {
+        let modelOption = OpenClickyModelCatalog.voiceResponseModel(withID: model)
+        guard let apiKey = AppBundleConfiguration.geminiAPIKey(), !apiKey.isEmpty else {
+            throw NSError(
+                domain: "GeminiAPI",
+                code: -1000,
+                userInfo: [NSLocalizedDescriptionKey: "Gemini is not configured. Set a Gemini API key in Settings or GEMINI_API_KEY in the launch environment."]
+            )
+        }
+
+        geminiAPI.setAPIKey(apiKey)
+        geminiAPI.model = modelOption.id
+        geminiAPI.maxOutputTokens = modelOption.maxOutputTokens
+        let (text, _) = try await geminiAPI.analyzeImageStreaming(
             images: images,
             systemPrompt: systemPrompt,
             conversationHistory: conversationHistory,
@@ -1630,7 +1669,7 @@ extension CompanionManager {
             return .codexCLI
         case .openAI:
             return .openAIResponses
-        case .apple, .deepgram:
+        case .apple, .deepgram, .gemini:
             return .unsupported
         }
     }
@@ -1674,7 +1713,7 @@ extension CompanionManager {
                 displayWidthInPoints: targetScreenCapture.displayWidthInPoints,
                 displayHeightInPoints: targetScreenCapture.displayHeightInPoints
             )
-        case .apple, .openAI, .deepgram:
+        case .apple, .openAI, .deepgram, .gemini:
             return
         }
 

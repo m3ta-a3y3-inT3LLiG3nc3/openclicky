@@ -188,6 +188,7 @@ struct OpenClickySettingsView: View {
     @AppStorage(ClickyAccentTheme.userDefaultsKey) private var selectedAccentThemeID = ClickyAccentTheme.blue.rawValue
     @AppStorage(ClickyCursorAvatarStyle.userDefaultsKey) private var avatarStyleRawValue = ClickyCursorAvatarStyle.default.storageValue
     @State private var userAnthropicAPIKey = ""
+    @State private var userGeminiAPIKey = ""
     @State private var codexAgentBaseURL = ""
     @State private var userElevenLabsAPIKey = ""
     @AppStorage(AppBundleConfiguration.userElevenLabsVoiceIDDefaultsKey) private var userElevenLabsVoiceID = ""
@@ -375,6 +376,7 @@ struct OpenClickySettingsView: View {
     private func loadConfiguredSecretsForEditing() {
         userCodexAgentAPIKey = AppBundleConfiguration.openAIAPIKey() ?? ""
         userAnthropicAPIKey = AppBundleConfiguration.anthropicAPIKey() ?? ""
+        userGeminiAPIKey = AppBundleConfiguration.geminiAPIKey() ?? ""
         userAssemblyAIAPIKey = AppBundleConfiguration.assemblyAIAPIKey() ?? ""
         userDeepgramAPIKey = AppBundleConfiguration.deepgramAPIKey() ?? ""
         userElevenLabsAPIKey = AppBundleConfiguration.elevenLabsAPIKey() ?? ""
@@ -1035,8 +1037,12 @@ struct OpenClickySettingsView: View {
                 || OpenClickyModelCatalog.computerUseModel(withID: companionManager.selectedComputerUseModel).provider == .anthropic)
     }
 
+    private var shouldShowGeminiKey: Bool {
+        selectedVoiceModelOption.provider == .gemini || !isLocalVoiceRoute
+    }
+
     private var shouldShowCoreProviderKeys: Bool {
-        shouldShowOpenAIKey || shouldShowClaudeKey
+        shouldShowOpenAIKey || shouldShowClaudeKey || shouldShowGeminiKey
     }
 
     private var advancedVoiceProviderPanel: some View {
@@ -1349,6 +1355,19 @@ struct OpenClickySettingsView: View {
                             text: Binding(
                                 get: { userAnthropicAPIKey },
                                 set: { userAnthropicAPIKey = $0; companionManager.setAnthropicAPIKey($0) }
+                            )
+                        )
+                    }
+
+                    if shouldShowGeminiKey {
+                        secureFieldRow(
+                            title: "Gemini API key",
+                            subtitle: "Stored in Keychain for Gemini 2.5 Flash and Gemini 2.5 Pro voice responses, or provide GEMINI_API_KEY in the launch environment.",
+                            systemImageName: "key",
+                            placeholder: "Gemini key",
+                            text: Binding(
+                                get: { userGeminiAPIKey },
+                                set: { userGeminiAPIKey = $0; companionManager.setGeminiAPIKey($0) }
                             )
                         )
                     }

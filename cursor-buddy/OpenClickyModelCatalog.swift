@@ -6,6 +6,7 @@ nonisolated enum OpenClickyModelProvider: String, Equatable {
     case openAI
     case codex
     case deepgram
+    case gemini
 
     var displayName: String {
         switch self {
@@ -19,11 +20,13 @@ nonisolated enum OpenClickyModelProvider: String, Equatable {
             return "Codex"
         case .deepgram:
             return "Deepgram"
+        case .gemini:
+            return "Gemini"
         }
     }
 
     /// Coarse family used by the bubble / notch provider selector.
-    /// Realtime speech and Deepgram stay outside this three-way switch.
+    /// Realtime speech, Deepgram, and Gemini stay outside this three-way switch.
     var voiceBackendFamily: OpenClickyVoiceBackendFamily? {
         switch self {
         case .apple:
@@ -35,6 +38,8 @@ nonisolated enum OpenClickyModelProvider: String, Equatable {
         case .openAI:
             return .codex
         case .deepgram:
+            return nil
+        case .gemini:
             return nil
         }
     }
@@ -80,7 +85,8 @@ nonisolated struct OpenClickyModelOption: Identifiable, Equatable {
     let label: String
     let provider: OpenClickyModelProvider
     /// Published maximum generated output tokens for this model.
-    /// For Anthropic this maps to `max_tokens`; for OpenAI Responses this maps to `max_output_tokens`.
+    /// For Anthropic this maps to `max_tokens`; for OpenAI Responses this maps to `max_output_tokens`;
+    /// for Gemini this maps to `generationConfig.maxOutputTokens`.
     ///
     /// Voice responses must not carry a short-form cap here: the prompt
     /// already asks for concise spoken replies by default, but if the user
@@ -97,6 +103,7 @@ nonisolated enum OpenClickyModelCatalog {
     static let defaultVoiceResponseModelID = defaultSpeechModelID
     static let defaultAnthropicResponseModelID = "fable-5"
     static let defaultCodexActionsModelID = "gpt-5.6-sol"
+    static let defaultGeminiResponseModelID = "gemini-2.5-flash"
     /// On-device Apple Foundation Models (macOS 26+ / Apple Intelligence).
     static let appleFoundationModelID = "apple-foundation"
     /// Text/vision model used when a live speech model needs screenshots,
@@ -129,7 +136,9 @@ nonisolated enum OpenClickyModelCatalog {
         OpenClickyModelOption(id: "opus-5", label: "Opus 5", provider: .anthropic, maxOutputTokens: 128_000),
         OpenClickyModelOption(id: "gpt-5.6-sol", label: "GPT-5.6 Sol", provider: .openAI, maxOutputTokens: 128_000),
         OpenClickyModelOption(id: "gpt-5.6-terra", label: "GPT-5.6 Terra", provider: .openAI, maxOutputTokens: 128_000),
-        OpenClickyModelOption(id: "gpt-5.6-luna", label: "GPT-5.6 Luna", provider: .openAI, maxOutputTokens: 128_000)
+        OpenClickyModelOption(id: "gpt-5.6-luna", label: "GPT-5.6 Luna", provider: .openAI, maxOutputTokens: 128_000),
+        OpenClickyModelOption(id: "gemini-2.5-flash", label: "Gemini 2.5 Flash", provider: .gemini, maxOutputTokens: 65_536),
+        OpenClickyModelOption(id: "gemini-2.5-pro", label: "Gemini 2.5 Pro", provider: .gemini, maxOutputTokens: 65_536)
     ]
 
     static let speechModels: [OpenClickyModelOption] = [
@@ -186,6 +195,10 @@ nonisolated enum OpenClickyModelCatalog {
             return defaultCodexActionsModelID
         case "gpt-5.4-mini":
             return "gpt-5.6-luna"
+        case "gemini-flash", "gemini-2.5-flash-latest":
+            return defaultGeminiResponseModelID
+        case "gemini-pro", "gemini-2.5-pro-latest":
+            return "gemini-2.5-pro"
         default:
             return trimmed
         }

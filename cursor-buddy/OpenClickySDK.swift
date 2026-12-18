@@ -127,6 +127,10 @@ public final class OpenClickySDKSession: ObservableObject {
         manager.setCodexAgentAPIKey(key)
     }
 
+    public func setGeminiAPIKey(_ key: String) {
+        manager.setGeminiAPIKey(key)
+    }
+
     public func setElevenLabsAPIKey(_ key: String) {
         manager.setElevenLabsAPIKey(key)
     }

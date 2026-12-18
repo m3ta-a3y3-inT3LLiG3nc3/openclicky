@@ -135,6 +135,9 @@ struct ChatHeaderBar: View {
       Section("Codex / OpenAI") {
         ForEach(codexOptions, id: \.id) { opt in modelButton(opt) }
       }
+      Section("Gemini") {
+        ForEach(geminiOptions, id: \.id) { opt in modelButton(opt) }
+      }
     } label: {
       HStack(spacing: 4) {
         Text(headerTitle)
@@ -171,7 +174,7 @@ struct ChatHeaderBar: View {
 
   private var currentModelLabel: String {
     let id = session.model
-    if let match = (appleOptions + claudeOptions + codexOptions).first(where: { $0.id == id }) {
+    if let match = (appleOptions + claudeOptions + codexOptions + geminiOptions).first(where: { $0.id == id }) {
       return match.label
     }
     return id
@@ -189,14 +192,18 @@ struct ChatHeaderBar: View {
     OpenClickyModelCatalog.codexActionsModels
   }
 
+  private var geminiOptions: [OpenClickyModelOption] {
+    OpenClickyModelCatalog.voiceResponseModels.filter { $0.provider == .gemini }
+  }
+
   private func selectModel(_ id: String) {
     // Agent Mode stays Codex-only for task execution; chat header model still
     // updates the HUD session label. Voice backend family is set separately
     // via the bubble / notch selector.
     session.model = id
     UserDefaults.standard.set(id, forKey: "clickyCodexModel")
-    if OpenClickyModelCatalog.voiceResponseModel(withID: id).provider == .apple
-        || OpenClickyModelCatalog.voiceResponseModel(withID: id).provider == .anthropic {
+    let provider = OpenClickyModelCatalog.voiceResponseModel(withID: id).provider
+    if provider == .apple || provider == .anthropic || provider == .gemini {
       companion.setSelectedModel(id)
     }
   }
