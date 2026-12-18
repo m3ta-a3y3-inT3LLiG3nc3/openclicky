@@ -14264,6 +14264,7 @@ final class CompanionManager: ObservableObject {
         lastNarratedAgentOutcomeBySessionID[sessionID] = outcome
 
         guard let session = codexAgentSessions.first(where: { $0.id == sessionID }) else { return }
+        if session.stopReason == "restored_after_relaunch" { return }
         let taskTitle = Self.agentCompletionSpokenTaskTitle(for: session)
 
         // User-initiated cancellation: the user just clicked Stop / said
