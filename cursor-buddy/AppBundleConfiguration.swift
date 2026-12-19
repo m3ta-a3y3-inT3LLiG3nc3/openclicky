@@ -53,6 +53,8 @@ nonisolated enum AppBundleConfiguration {
     static let userMCPComposioConnectEnabledDefaultsKey = "openClickyMCPComposioConnectEnabled"
     static let userMCPComputerUseEnabledDefaultsKey = "openClickyMCPComputerUseEnabled"
     static let userMCPCuaDriverCommandDefaultsKey = "openClickyMCPCuaDriverCommand"
+    static let userMCPFreefallEnabledDefaultsKey = "openClickyMCPFreefallEnabled"
+    static let userMCPFreefallCommandDefaultsKey = "openClickyMCPFreefallCommand"
     static let userMCPREAMCPEnabledDefaultsKey = "openClickyMCPREAMCPEnabled"
     static let userMCPREACommandDefaultsKey = "openClickyMCPREACommand"
     static let userExternalInferenceProxyEnabledDefaultsKey = "openClickyExternalInferenceProxyEnabled"
@@ -216,6 +218,21 @@ nonisolated enum AppBundleConfiguration {
             )
             ?? localDevelopmentEnvironmentValue(forKey: CuaDriverMCPConfiguration.environmentOverrideKey)
             ?? CuaDriverMCPConfiguration.resolvedCommandPath()
+    }
+
+    static func mcpFreefallEnabled() -> Bool {
+        let defaultAvailable = FreefallMCPConfiguration.resolvedCommandPath() != nil
+        return userDefaultsBool(forKey: userMCPFreefallEnabledDefaultsKey, defaultValue: defaultAvailable)
+    }
+
+    static func mcpFreefallCommand() -> String? {
+        userDefaultsValue(forKey: userMCPFreefallCommandDefaultsKey)
+            ?? stringValue(
+                forKey: "OpenClickyFreefallMCPCommand",
+                environmentKeys: [FreefallMCPConfiguration.environmentOverrideKey]
+            )
+            ?? localDevelopmentEnvironmentValue(forKey: FreefallMCPConfiguration.environmentOverrideKey)
+            ?? FreefallMCPConfiguration.resolvedCommandPath()
     }
 
     static func mcpREAMCPEnabled() -> Bool {

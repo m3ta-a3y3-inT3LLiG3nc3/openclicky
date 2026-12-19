@@ -28,6 +28,15 @@ extension CompanionManager {
     /// Claude's response may include a [POINT:x,y:label] tag which triggers
     /// the buddy to fly to that element on screen.
     func sendTranscriptToClaudeWithScreenshot(transcript: String) {
+        if AppBundleConfiguration.mcpFreefallEnabled(),
+           let ffIntent = FreefallBridgeClient.voiceIntent(for: transcript) {
+            switch ffIntent {
+            case .stop:
+                Task { _ = await FreefallBridgeClient.shared.stop() }
+            case .guide(let guideInstruction):
+                Task { _ = await FreefallBridgeClient.shared.runGuide(text: guideInstruction) }
+            }
+        }
         rememberMainConversationUserPrompt(transcript, source: "voice_response")
         interruptCurrentVoiceResponse()
         let timing = activeRequestTiming

@@ -218,6 +218,8 @@ struct OpenClickySettingsView: View {
     @AppStorage(AppBundleConfiguration.userMCPComposioConnectEnabledDefaultsKey) private var mcpComposioConnectEnabled = false
     @AppStorage(AppBundleConfiguration.userMCPComputerUseEnabledDefaultsKey) private var mcpComputerUseEnabled = false
     @AppStorage(AppBundleConfiguration.userMCPCuaDriverCommandDefaultsKey) private var mcpCuaDriverCommand = CuaDriverMCPConfiguration.resolvedCommandPath() ?? ""
+    @AppStorage(AppBundleConfiguration.userMCPFreefallEnabledDefaultsKey) private var mcpFreefallEnabled = AppBundleConfiguration.mcpFreefallEnabled()
+    @AppStorage(AppBundleConfiguration.userMCPFreefallCommandDefaultsKey) private var mcpFreefallCommand = FreefallMCPConfiguration.resolvedCommandPath() ?? ""
     @AppStorage(AppBundleConfiguration.userMCPREAMCPEnabledDefaultsKey) private var mcpREAMCPEnabled = false
     @AppStorage(AppBundleConfiguration.userMCPREACommandDefaultsKey) private var mcpREACommand = REAMCPConfiguration.resolvedCommandPath() ?? ""
     @AppStorage(AppBundleConfiguration.userDesktopNotificationsEnabledDefaultsKey) private var desktopNotificationsEnabled = true
@@ -1981,6 +1983,34 @@ struct OpenClickySettingsView: View {
                 )
 
                 toggleRow(
+                    title: "Freefall desktop MCP (:8766)",
+                    subtitle: "Connects Agent Mode to Freefall v0.3.0+ (~/.freefall/control-8766.sock, 9 tools, multi-badge Guide & WebClick; leaves QBAS :8765 untouched).",
+                    systemImageName: "sparkles.tv",
+                    isOn: Binding(
+                        get: { mcpFreefallEnabled },
+                        set: { newValue in
+                            mcpFreefallEnabled = newValue
+                            syncCodexMCPSettings()
+                        }
+                    )
+                )
+
+                textFieldRow(
+                    title: "Freefall command",
+                    subtitle: mcpFreefallStatusText,
+                    systemImageName: "terminal",
+                    placeholder: FreefallMCPConfiguration.resolvedCommandPath() ?? "\(NSHomeDirectory())/freefall/.venv/bin/freefall",
+                    text: Binding(
+                        get: { mcpFreefallCommand },
+                        set: { newValue in
+                            mcpFreefallCommand = newValue
+                            syncCodexMCPSettings()
+                        }
+                    ),
+                    openPath: { mcpFreefallEffectiveCommand }
+                )
+
+                toggleRow(
                     title: "OpenClicky computer-use MCP",
                     subtitle: "Optional. Exposes the local cuaDriver bridge to new agents when installed.",
                     systemImageName: "cursorarrow.motionlines",
@@ -2185,6 +2215,26 @@ struct OpenClickySettingsView: View {
 
     private var automationsPanel: some View {
         OpenClickyAutomationsSettingsSection(companion: companionManager)
+    }
+
+    private var mcpFreefallEffectiveCommand: String {
+        let trimmed = mcpFreefallCommand.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        return FreefallMCPConfiguration.resolvedCommandPath() ?? ""
+    }
+
+    private var mcpFreefallStatusText: String {
+        guard mcpFreefallEnabled else {
+            return "Disabled. Turn this on to expose Freefall (:8766) to Agent Mode and Voice Guide."
+        }
+        let command = mcpFreefallEffectiveCommand
+        guard !command.isEmpty else {
+            return "No freefall binary found. Expected ~/freefall/.venv/bin/freefall."
+        }
+        if FileManager.default.fileExists(atPath: normalizedSettingsPath(command)) {
+            return "Ready on FREEFALL_PORT=8766: \(command)"
+        }
+        return "Command not found at \(command)"
     }
 
     private var mcpCuaDriverEffectiveCommand: String {

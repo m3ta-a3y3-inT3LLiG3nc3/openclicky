@@ -21,6 +21,7 @@ struct ChatHeaderBar: View {
   @AppStorage(AppBundleConfiguration.userAppTitleFontSizeDefaultsKey) private var appTitleFontSize = 26.0
   @AppStorage(AppBundleConfiguration.userAppBodyFontSizeDefaultsKey) private var appBodyFontSize = 13.0
   @AppStorage(AppBundleConfiguration.userAppSubtextFontSizeDefaultsKey) private var appSubtextFontSize = 11.0
+  @State private var freefallStatus = FreefallLiveStatus.unavailable()
 
   // OpenClicky panel palette.
   static let bg = DS.Colors.surface1
@@ -66,6 +67,8 @@ struct ChatHeaderBar: View {
 
       modelMenu
 
+      freefallMenu
+
       Spacer()
 
       iconButton(systemName: "rectangle.on.rectangle", help: "Pop out mini chat") {
@@ -108,6 +111,57 @@ struct ChatHeaderBar: View {
     .padding(.horizontal, 10)
     .padding(.vertical, 6)
     .background(Self.bg)
+    .task {
+      freefallStatus = await FreefallBridgeClient.shared.probeStatus()
+    }
+  }
+
+  private var freefallDotColor: Color {
+    if freefallStatus.appConnected && !freefallStatus.offline {
+      return Color.green
+    }
+    if freefallStatus.available {
+      return Color.orange
+    }
+    return Self.textSecondary.opacity(0.45)
+  }
+
+  private var freefallMenu: some View {
+    Menu {
+      Section("M3ta-OS Desktop Bridge") {
+        Text(freefallStatus.summaryLabel)
+        Text(freefallStatus.qu3biiOnline ? "Qu3bii A3Y3 :9700 · Online" : "Qu3bii A3Y3 :9700 · Offline")
+      }
+      Divider()
+      Button("Stop Freefall Overlay (:8766)") {
+        Task {
+          _ = await FreefallBridgeClient.shared.stop()
+          freefallStatus = await FreefallBridgeClient.shared.probeStatus()
+        }
+      }
+      Button("Refresh Bridge Status") {
+        Task {
+          freefallStatus = await FreefallBridgeClient.shared.probeStatus()
+        }
+      }
+    } label: {
+      HStack(spacing: 4) {
+        Circle()
+          .fill(freefallDotColor)
+          .frame(width: 7, height: 7)
+        Text("FF")
+          .font(appUIFont(size: max(10, subtextFontSize), weight: .semibold))
+          .foregroundColor(Self.textSecondary)
+      }
+      .padding(.horizontal, 6)
+      .padding(.vertical, 3)
+      .background(Capsule().fill(DS.Colors.surface2.opacity(0.85)))
+      .overlay(Capsule().stroke(DS.Colors.borderSubtle, lineWidth: 1))
+    }
+    .menuStyle(.borderlessButton)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .help("\(freefallStatus.summaryLabel) — click for Guide/Stop controls")
   }
 
   private var archiveToggleButton: some View {

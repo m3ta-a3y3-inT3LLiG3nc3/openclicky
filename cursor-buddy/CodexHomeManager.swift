@@ -173,6 +173,9 @@ final class CodexHomeManager {
         let cuaDriverCommand = AppBundleConfiguration.mcpComputerUseEnabled()
             ? AppBundleConfiguration.mcpCuaDriverCommand()
             : nil
+        let freefallCommand = AppBundleConfiguration.mcpFreefallEnabled()
+            ? AppBundleConfiguration.mcpFreefallCommand()
+            : nil
         let reaCommand = AppBundleConfiguration.mcpREAMCPEnabled()
             ? AppBundleConfiguration.mcpREACommand()
             : nil
@@ -186,6 +189,8 @@ final class CodexHomeManager {
             includeOpenAIDeveloperDocsMCP: AppBundleConfiguration.mcpDeveloperDocsEnabled(),
             includeComposioConnectMCP: AppBundleConfiguration.mcpComposioConnectEnabled(),
             cuaDriverMCPCommand: cuaDriverCommand,
+            freefallMCPCommand: freefallCommand,
+            freefallMCPPort: FreefallMCPConfiguration.defaultPort,
             reaMCPCommand: reaCommand,
             preferAPIKeyAuthForDefaultOpenAI: Self.hasConfiguredOpenAIAPIKey()
         )
@@ -626,6 +631,13 @@ final class CodexHomeManager {
 
         - Widget snapshot: \(OpenClickyWidgetStateStore.snapshotURL.path)
         - App group identifier: \(AppBundleConfiguration.appGroupIdentifier)
+
+        ## M3ta-OS Freefall & Qu3bii Desktop Bridge
+
+        - Freefall control socket: ~/.freefall/control-8766.sock (port 8766 only; port 8765 is strictly reserved for QBAS approval store — never touch 8765).
+        - Freefall MCP server: `[mcp_servers.freefall]` (`FREEFALL_PORT = "8766"`, 9 tools: `freefall_observe`, `freefall_decide`, `freefall_run_task`, `freefall_task_status`, `freefall_tasks`, `freefall_act`, `freefall_point`, `freefall_stop`, `freefall_set_mode`).
+        - Qu3bii A3Y3 Brain: http://127.0.0.1:9700 (`/freefall/status`, `/freefall/observe`, `/freefall/guide`, `/freefall/stop`).
+        - Prefer non-acting `mode = "guide"` (numbered multi-badge visual walkthrough) unless the user explicitly asks to act, and respect QBAS (:8765) approvals for consequential actions.
 
         ## Operating Rules
 

@@ -14,6 +14,8 @@ struct ClickyCodexConfigTemplate: Equatable {
     var includeComposioConnectMCP: Bool
     var includeOpenClickyControlMCP: Bool
     var cuaDriverMCPCommand: String?
+    var freefallMCPCommand: String?
+    var freefallMCPPort: Int
     var reaMCPCommand: String?
     var preferAPIKeyAuthForDefaultOpenAI: Bool
 
@@ -28,6 +30,8 @@ struct ClickyCodexConfigTemplate: Equatable {
         includeComposioConnectMCP: Bool = false,
         includeOpenClickyControlMCP: Bool = false,
         cuaDriverMCPCommand: String? = nil,
+        freefallMCPCommand: String? = nil,
+        freefallMCPPort: Int = FreefallMCPConfiguration.defaultPort,
         reaMCPCommand: String? = nil,
         preferAPIKeyAuthForDefaultOpenAI: Bool = false
     ) {
@@ -41,6 +45,8 @@ struct ClickyCodexConfigTemplate: Equatable {
         self.includeComposioConnectMCP = includeComposioConnectMCP
         self.includeOpenClickyControlMCP = includeOpenClickyControlMCP
         self.cuaDriverMCPCommand = cuaDriverMCPCommand
+        self.freefallMCPCommand = freefallMCPCommand
+        self.freefallMCPPort = FreefallMCPConfiguration.safePort(freefallMCPPort)
         self.reaMCPCommand = reaMCPCommand
         self.preferAPIKeyAuthForDefaultOpenAI = preferAPIKeyAuthForDefaultOpenAI
     }
@@ -118,6 +124,19 @@ struct ClickyCodexConfigTemplate: Equatable {
                 "CUA_DRIVER_EMBEDDED = \"1\"",
                 "CUA_DRIVER_TELEMETRY_ENABLED = \"false\"",
                 "CUA_TELEMETRY_ENABLED = \"false\""
+            ])
+        }
+
+        if let freefallMCPCommand = normalizedOptionalString(freefallMCPCommand) {
+            let safePort = FreefallMCPConfiguration.safePort(freefallMCPPort)
+            lines.append(contentsOf: [
+                "",
+                "[mcp_servers.freefall]",
+                "command = \"\(escape(freefallMCPCommand))\"",
+                "args = [\"mcp\"]",
+                "",
+                "[mcp_servers.freefall.env]",
+                "FREEFALL_PORT = \"\(safePort)\""
             ])
         }
 
@@ -230,6 +249,46 @@ nonisolated enum CuaDriverMCPConfiguration {
             }
         }
         return nil
+    }
+
+    private static func normalized(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+}
+
+nonisolated enum FreefallMCPConfiguration {
+    static let defaultPort = 8766
+    static let qbasReservedPort = 8765
+    static let environmentOverrideKey = "OPENCLICKY_FREEFALL_MCP_COMMAND"
+
+    static func knownCommandPaths(homeDirectory: String = NSHomeDirectory()) -> [String] {
+        [
+            "\(homeDirectory)/freefall/.venv/bin/freefall",
+            "/opt/homebrew/bin/freefall",
+            "/usr/local/bin/freefall"
+        ]
+    }
+
+    static func safePort(_ requested: Int) -> Int {
+        if requested == qbasReservedPort || requested < 1 || requested > 65535 {
+            return defaultPort
+        }
+        return requested
+    }
+
+    static func resolvedCommandPath(
+        fileManager: FileManager = .default,
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        homeDirectory: String = NSHomeDirectory()
+    ) -> String? {
+        if let override = normalized(environment[environmentOverrideKey]) {
+            return override
+        }
+        return knownCommandPaths(homeDirectory: homeDirectory).first {
+            fileManager.isExecutableFile(atPath: $0) || fileManager.fileExists(atPath: $0)
+        }
     }
 
     private static func normalized(_ value: String?) -> String? {
