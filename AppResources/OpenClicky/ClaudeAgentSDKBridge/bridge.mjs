@@ -33,6 +33,26 @@ function integerFromEnv(name, fallback) {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+function normalizeClaudeModel(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "sonnet";
+  switch (trimmed.toLowerCase()) {
+    case "fable-5":
+    case "claude-fable-5":
+    case "haiku-5":
+    case "fable":
+      return "haiku";
+    case "sonnet-5":
+    case "claude-sonnet-5":
+      return "sonnet";
+    case "opus-5":
+    case "claude-opus-5":
+      return "opus";
+    default:
+      return trimmed;
+  }
+}
+
 function booleanFromEnv(name, fallback = false) {
   const value = (process.env[name] || "").trim().toLowerCase();
   if (!value) return fallback;
@@ -182,7 +202,9 @@ function handleSDKMessage(message) {
     currentRequestID = null;
     currentText = "";
     if (message.is_error) {
-      const errors = Array.isArray(message.errors) ? message.errors.join("\n") : "Claude Agent SDK query failed.";
+      const errors = Array.isArray(message.errors) && message.errors.length > 0
+        ? message.errors.join("\n")
+        : (typeof message.result === "string" && message.result.trim() ? message.result.trim() : "");
       emit({ type: "error", id, message: errors || message.subtype || "Claude Agent SDK query failed." });
     } else {
       emit({ type: "result", id, text: resultText || "" });
@@ -227,7 +249,7 @@ try {
   const allowDangerousPermissions = booleanFromEnv("OPENCLICKY_CLAUDE_ALLOW_DANGEROUS_PERMISSIONS");
 
   const options = {
-    model: process.env.OPENCLICKY_CLAUDE_MODEL || "sonnet-5",
+    model: normalizeClaudeModel(process.env.OPENCLICKY_CLAUDE_MODEL || "sonnet-5"),
     maxTokens: integerFromEnv("OPENCLICKY_CLAUDE_MAX_OUTPUT_TOKENS", 64000),
     cwd: process.env.OPENCLICKY_CLAUDE_CWD || process.cwd(),
     systemPrompt: process.env.OPENCLICKY_CLAUDE_SYSTEM_PROMPT || "You are OpenClicky.",

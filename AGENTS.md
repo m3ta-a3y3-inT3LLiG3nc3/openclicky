@@ -13,9 +13,9 @@ OpenClicky is a macOS menu-bar companion app by Jason Kneen. It uses SwiftUI wit
 
 The product identity is OpenClicky:
 
-- Bundle identifier: `com.jkneen.openclicky`
+- Bundle identifier: `com.m3ta.openclicky` (MetaOS sovereign fork, Team `J299Y77V8C`; upstream was `com.jkneen.openclicky`)
 - Display name: `OpenClicky`
-- Copyright: Jason Kneen
+- Copyright: Jason Kneen (upstream) / Meta Lotus Group, LLC (MetaOS fork)
 
 ## Architecture
 
@@ -87,9 +87,9 @@ swiftc -parse <relevant Swift source files>
 
 Do not launch unsigned or throwaway builds for TCC permission testing.
 
-<!-- BEGIN DELIVERABLES-RULE 2026-12-15 (approved by C0ach via QB: a0671881-7398-4a53-bfce-914e7e4d360c) -->
-## 7. Deliverables Rule (all agents: Hey Clicky, OpenClicky, Roamies, QB)
-- One folder per task: `~/Roamies/Agents/<YYYY-MM-DD Task title>/` with `files/` (finished, clearly named, one copy), `work/` (scratch), `inputs/`.
+<!-- BEGIN DELIVERABLES-RULE 2026-12-15 (updated 2026-12-22, approved by C0ach via QB: a0671881-7398-4a53-bfce-914e7e4d360c / a9e79b27-6304-4dd4-9cb2-dc52c49fc10a) -->
+## 7. Deliverables Rule (all agents: Hey Clicky, OpenClicky, QB.ai, QB)
+- One folder per task: `~/.m3ta-os/deliverables/<YYYY-MM-DD Task title>/` with `files/` (finished, clearly named, one copy), `work/` (scratch), `inputs/`. *(Historical `~/Roamies/Agents/` stays read-only after the 2026-12-22 Roamies retirement into QB.ai.)*
 - Every deliverable must be openable (normal extension, non-empty, real path); read it back; give C0ach the full path in the reply.
 - Add a `README.md` in the task folder (date, agent, ICM lane, status). Bank substantive runs in `50-Records/Sessions/<agent>/`.
 - Name the ICM lane. Non-restricted deliverables may be linked into the lane home; restricted lanes (life-ops, health, family, credentials) stay local and never go to Tana or cloud tools.

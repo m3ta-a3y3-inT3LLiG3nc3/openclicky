@@ -14082,8 +14082,11 @@ final class CompanionManager: ObservableObject {
                 agentDockItems[itemIndex].progressStepText = displayActivity ?? activitySummary
             }
             completeAgentRequestTimingIfNeeded(sessionID: sessionID, status: "success")
-            let completionSpeechSummary = Self.completionSpeechSummary(for: session, fallback: activitySummary)
-            announceAgentCompletionIfNeeded(sessionID: sessionID, outcome: "success", summary: completionSpeechSummary)
+            announceAgentCompletionIfNeeded(
+                sessionID: sessionID,
+                outcome: "success",
+                summary: Self.completionSpeechSummary(for: session, fallback: activitySummary)
+            )
         case .failed:
             agentDockItems[itemIndex].status = .failed
             agentDockItems[itemIndex].caption = activityDisplaySummary ?? "The agent stopped. Open the agent for details."
@@ -14096,8 +14099,11 @@ final class CompanionManager: ObservableObject {
                     "activitySummary": activitySummary ?? ""
                 ]
             )
-            let completionSpeechSummary = Self.completionSpeechSummary(for: session, fallback: activitySummary)
-            announceAgentCompletionIfNeeded(sessionID: sessionID, outcome: "failed", summary: completionSpeechSummary)
+            announceAgentCompletionIfNeeded(
+                sessionID: sessionID,
+                outcome: "failed",
+                summary: Self.completionSpeechSummary(for: session, fallback: activitySummary)
+            )
         case .stopped:
             if session?.status != .stopped {
                 break
@@ -14293,7 +14299,7 @@ final class CompanionManager: ObservableObject {
     private func announceAgentCompletionIfNeeded(
         sessionID: UUID,
         outcome: String,
-        summary: String?,
+        summary: @autoclosure () -> String?,
         cancelReason: String? = nil
     ) {
         if lastNarratedAgentOutcomeBySessionID[sessionID] == outcome { return }
@@ -14311,7 +14317,7 @@ final class CompanionManager: ObservableObject {
             return
         }
 
-        let trimmedSummary = summary?
+        let trimmedSummary = summary()?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let line: String
         switch outcome {

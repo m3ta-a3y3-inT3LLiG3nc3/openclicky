@@ -30,3 +30,7 @@ worker/.env.local
 .mcp.json
 /.antigravitycli
 /cascade
+
+# Local verification build outputs and logs
+/build-freefall-verify/
+/work/
