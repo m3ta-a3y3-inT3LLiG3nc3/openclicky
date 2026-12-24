@@ -40,12 +40,14 @@ struct CodexAgentModeTests {
 
         #expect(rendered.contains("model = \"gpt-5.6-terra\""))
         #expect(rendered.contains("model_provider = \"openai\""))
-        #expect(rendered.contains("preferred_auth_method = \"chatgpt\""))
+        #expect(!rendered.contains("preferred_auth_method"))
+        #expect(rendered.contains("approval_policy = \"on-request\""))
+        #expect(rendered.contains("sandbox_mode = \"workspace-write\""))
         #expect(ClickyCodexConfigTemplate.defaultModelProviderID == "openai")
         #expect(!rendered.contains("[model_providers.openclicky]"))
-        #expect(rendered.contains("model_instructions_file = \"OpenClickyModelInstructions.md\""))
-        #expect(rendered.contains("bundled_skills_dir = \"OpenClickyBundledSkills\""))
-        #expect(rendered.contains("enabled = true"))
+        #expect(!rendered.contains("[[skills.config]]"))
+        #expect(!rendered.contains("model_instructions_file"))
+        #expect(!rendered.contains("bundled_skills_dir"))
         #expect(rendered.contains("https://developers.openai.com/mcp"))
         #expect(!rendered.contains("[mcp_servers.composio]"))
         #expect(!rendered.contains("https://connect.composio.dev/mcp"))
@@ -65,7 +67,9 @@ struct CodexAgentModeTests {
         let rendered = template.render()
 
         #expect(rendered.contains("model_provider = \"openai\""))
-        #expect(rendered.contains("preferred_auth_method = \"apikey\""))
+        #expect(!rendered.contains("preferred_auth_method"))
+        #expect(rendered.contains("approval_policy = \"on-request\""))
+        #expect(rendered.contains("sandbox_mode = \"workspace-write\""))
         #expect(!rendered.contains("[model_providers.openclicky]"))
     }
 
@@ -88,7 +92,9 @@ struct CodexAgentModeTests {
         let rendered = template.render()
 
         #expect(rendered.contains("model_provider = \"openclicky\""))
-        #expect(rendered.contains("preferred_auth_method = \"apikey\""))
+        #expect(!rendered.contains("preferred_auth_method"))
+        #expect(rendered.contains("approval_policy = \"on-request\""))
+        #expect(rendered.contains("sandbox_mode = \"workspace-write\""))
         #expect(rendered.contains("[model_providers.openclicky]"))
         #expect(rendered.contains("base_url = \"https://worker.example.test/openai/v1\""))
         #expect(rendered.contains("wire_api = \"responses\""))

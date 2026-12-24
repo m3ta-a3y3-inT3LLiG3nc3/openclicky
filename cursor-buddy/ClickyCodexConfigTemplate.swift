@@ -67,7 +67,6 @@ struct ClickyCodexConfigTemplate: Equatable {
             "model = \"\(escape(model))\"",
             "model_reasoning_effort = \"\(escape(reasoningEffort))\"",
             "model_provider = \"\(modelProviderID)\"",
-            "preferred_auth_method = \"\(preferredAuthMethod)\"",
             "approval_policy = \"on-request\"",
             "sandbox_mode = \"workspace-write\"",
             "personality = \"friendly\"",
@@ -160,25 +159,7 @@ struct ClickyCodexConfigTemplate: Equatable {
             ])
         }
 
-        lines.append(contentsOf: [
-            "",
-            "[[skills.config]]",
-            "model_instructions_file = \"\(escape(modelInstructionsFileName))\"",
-            "bundled_skills_dir = \"\(escape(bundledSkillsDirectoryName))\"",
-            "enabled = true",
-            "",
-            "[[skills.config]]",
-            "model_instructions_file = \"\(escape(modelInstructionsFileName))\"",
-            "bundled_skills_dir = \"\(escape(learnedSkillsDirectoryName))\"",
-            "enabled = true"
-        ])
-
         return lines.joined(separator: "\n") + "\n"
-    }
-
-    private var preferredAuthMethod: String {
-        guard ClickyCodexBackend.isDefaultOpenAIBaseURL(workerBaseURL) else { return "apikey" }
-        return preferAPIKeyAuthForDefaultOpenAI ? "apikey" : "chatgpt"
     }
 
     private func normalizedOptionalString(_ value: String?) -> String? {

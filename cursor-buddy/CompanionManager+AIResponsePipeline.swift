@@ -1326,15 +1326,17 @@ extension CompanionManager {
         onTextChunk: @MainActor @Sendable @escaping (String) -> Void
     ) async throws -> String {
         let modelOption = OpenClickyModelCatalog.voiceResponseModel(withID: model)
-        guard let apiKey = AppBundleConfiguration.geminiAPIKey(), !apiKey.isEmpty else {
+        let apiKey = AppBundleConfiguration.geminiAPIKey()?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasAPIKey = apiKey.map { !$0.isEmpty } ?? false
+        guard hasAPIKey || GeminiAPI.resolvedAgyExecutable() != nil else {
             throw NSError(
                 domain: "GeminiAPI",
                 code: -1000,
-                userInfo: [NSLocalizedDescriptionKey: "Gemini is not configured. Set a Gemini API key in Settings or GEMINI_API_KEY in the launch environment."]
+                userInfo: [NSLocalizedDescriptionKey: "Gemini is not configured. Install Antigravity CLI (agy-fleet/agy) for headless Ultra routing, or set a Gemini API key in Settings."]
             )
         }
 
-        geminiAPI.setAPIKey(apiKey)
+        geminiAPI.setAPIKey(hasAPIKey ? apiKey : nil)
         geminiAPI.model = modelOption.id
         geminiAPI.maxOutputTokens = modelOption.maxOutputTokens
         let (text, _) = try await geminiAPI.analyzeImageStreaming(

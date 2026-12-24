@@ -49,10 +49,18 @@ class GeminiAPI {
         let startTime = Date()
 
         guard let apiKey, !apiKey.isEmpty else {
+            if Self.resolvedAgyExecutable() != nil {
+                return try await analyzeWithAgyHeadless(
+                    images: images,
+                    systemPrompt: systemPrompt,
+                    conversationHistory: conversationHistory,
+                    userPrompt: userPrompt
+                )
+            }
             throw NSError(
                 domain: "GeminiAPI",
                 code: -1000,
-                userInfo: [NSLocalizedDescriptionKey: "Gemini is not configured. Set a Gemini API key in Settings or GEMINI_API_KEY in the launch environment."]
+                userInfo: [NSLocalizedDescriptionKey: "Gemini is not configured. Install Antigravity CLI (agy-fleet/agy) for headless Ultra routing, or set a Gemini API key in Settings."]
             )
         }
 
@@ -117,10 +125,23 @@ class GeminiAPI {
         let startTime = Date()
 
         guard let apiKey, !apiKey.isEmpty else {
+            if Self.resolvedAgyExecutable() != nil {
+                let result = try await analyzeWithAgyHeadless(
+                    images: images,
+                    systemPrompt: systemPrompt,
+                    conversationHistory: conversationHistory,
+                    userPrompt: userPrompt
+                )
+                let text = result.text
+                await MainActor.run {
+                    onTextChunk(text)
+                }
+                return result
+            }
             throw NSError(
                 domain: "GeminiAPI",
                 code: -1000,
-                userInfo: [NSLocalizedDescriptionKey: "Gemini is not configured. Set a Gemini API key in Settings or GEMINI_API_KEY in the launch environment."]
+                userInfo: [NSLocalizedDescriptionKey: "Gemini is not configured. Install Antigravity CLI (agy-fleet/agy) for headless Ultra routing, or set a Gemini API key in Settings."]
             )
         }
 
@@ -406,6 +427,259 @@ class GeminiAPI {
             trimmed.removeLast()
         }
         return trimmed.isEmpty ? defaultBaseURL : trimmed
+    }
+
+    // MARK: - Headless Antigravity CLI (agy) Ultra Adapter
+
+    static func resolvedAgyExecutable(
+        fileManager: FileManager = .default,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> URL? {
+        var candidates: [String] = []
+        if let override = environment["OPENCLICKY_AGY_BIN"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !override.isEmpty {
+            candidates.append(override)
+        }
+        let home = NSHomeDirectory()
+        candidates.append(contentsOf: [
+            "\(home)/.local/bin/agy-fleet",
+            "\(home)/.local/bin/agy",
+            "/opt/homebrew/bin/agy"
+        ])
+        for path in candidates where fileManager.isExecutableFile(atPath: path) {
+            return URL(fileURLWithPath: path)
+        }
+        return nil
+    }
+
+    static func ultraModelID(forGeminiModel model: String) -> String {
+        let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = trimmed.lowercased()
+        switch lower {
+        case "gemini-2.5-flash", "gemini-flash", "gemini-2.5-flash-latest":
+            return "gemini-4-hydrogen-low"
+        case "gemini-2.5-pro", "gemini-pro", "gemini-2.5-pro-latest":
+            return "gemini-4-hydrogen-medium"
+        default:
+            if lower.hasPrefix("gemini-4-")
+                || lower.hasPrefix("gemini-helium-")
+                || lower.hasPrefix("gemini-pro-orchestrator") {
+                return trimmed
+            }
+            return "gemini-4-hydrogen-low"
+        }
+    }
+
+    static func sanitizedAgyEnvironment(
+        from env: [String: String],
+        homeDirectory: String = NSHomeDirectory()
+    ) -> [String: String] {
+        var child = env
+        for key in [
+            "SSH_CONNECTION",
+            "SSH_CLIENT",
+            "SSH_TTY",
+            "GEMINI_API_KEY",
+            "GOOGLE_API_KEY",
+            "GOOGLE_GENAI_USE_VERTEXAI"
+        ] {
+            child.removeValue(forKey: key)
+        }
+        let localBin = "\(homeDirectory)/.local/bin"
+        let currentPath = child["PATH"] ?? "/usr/bin:/bin"
+        let segments = currentPath.split(separator: ":").map(String.init)
+        if !segments.contains(localBin) {
+            child["PATH"] = "\(localBin):\(currentPath)"
+        }
+        return child
+    }
+
+    static func buildAgyPrompt(
+        systemPrompt: String,
+        conversationHistory: [(userPlaceholder: String, assistantResponse: String)],
+        userPrompt: String,
+        imageCount: Int
+    ) -> String {
+        var sections: [String] = [
+            "Give a concise spoken answer. Do not use tools or create files. Answer in this message only."
+        ]
+
+        let trimmedSystem = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedSystem.isEmpty {
+            sections.append("SYSTEM INSTRUCTIONS:\n\(trimmedSystem)")
+        }
+
+        if !conversationHistory.isEmpty {
+            var historyLines: [String] = ["CONVERSATION HISTORY:"]
+            for (userText, assistantText) in conversationHistory {
+                historyLines.append("User: \(userText)")
+                historyLines.append("Assistant: \(assistantText)")
+            }
+            sections.append(historyLines.joined(separator: "\n"))
+        }
+
+        if imageCount > 0 {
+            sections.append("NOTE: \(imageCount) screenshot(s) were attached by the user, but screenshots are omitted on the agy headless text path. Do not invent or guess visual details; say plainly if you cannot see the screen.")
+        }
+
+        sections.append("USER:\n\(userPrompt)")
+        return sections.joined(separator: "\n\n")
+    }
+
+    static func parseAgyJSONResponse(_ stdout: String) throws -> String {
+        let lines = stdout.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        guard let jsonLine = lines.reversed().first(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") }),
+              let data = jsonLine.trimmingCharacters(in: .whitespacesAndNewlines).data(using: .utf8),
+              let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw NSError(
+                domain: "GeminiAPI",
+                code: -1002,
+                userInfo: [NSLocalizedDescriptionKey: "agy headless returned no valid JSON response."]
+            )
+        }
+
+        let status = json["status"] as? String ?? "error"
+        guard status == "SUCCESS" else {
+            let errorDetail = String((json["error"] as? String ?? "unknown error").prefix(200))
+            throw NSError(
+                domain: "GeminiAPI",
+                code: -1002,
+                userInfo: [NSLocalizedDescriptionKey: "agy headless failed (\(status)): \(errorDetail)"]
+            )
+        }
+
+        let response = (json["response"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !response.isEmpty else {
+            throw NSError(
+                domain: "GeminiAPI",
+                code: -1002,
+                userInfo: [NSLocalizedDescriptionKey: "agy headless returned an empty response."]
+            )
+        }
+        return response
+    }
+
+    private func analyzeWithAgyHeadless(
+        images: [(data: Data, label: String)],
+        systemPrompt: String,
+        conversationHistory: [(userPlaceholder: String, assistantResponse: String)],
+        userPrompt: String
+    ) async throws -> (text: String, duration: TimeInterval) {
+        let startTime = Date()
+        guard let agyExecutable = Self.resolvedAgyExecutable() else {
+            throw NSError(
+                domain: "GeminiAPI",
+                code: -1000,
+                userInfo: [NSLocalizedDescriptionKey: "Antigravity CLI (agy-fleet/agy) not found for headless Ultra routing."]
+            )
+        }
+
+        let ultraModel = Self.ultraModelID(forGeminiModel: model)
+        let prompt = Self.buildAgyPrompt(
+            systemPrompt: systemPrompt,
+            conversationHistory: conversationHistory,
+            userPrompt: userPrompt,
+            imageCount: images.count
+        )
+        let workDir = URL(fileURLWithPath: "\(NSHomeDirectory())/.m3ta-os/openclicky/agy-work", isDirectory: true)
+        try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
+
+        let childEnv = Self.sanitizedAgyEnvironment(from: ProcessInfo.processInfo.environment)
+        OpenClickyMessageLogStore.shared.append(
+            lane: "voice",
+            direction: "outgoing",
+            event: "gemini.agy_headless.request",
+            fields: [
+                "model": model,
+                "ultraModel": ultraModel,
+                "imageCount": images.count,
+                "transport": "agy_headless"
+            ]
+        )
+
+        let (stdoutText, stderrText, exitStatus): (String, String, Int32) = try await Task.detached(priority: .userInitiated) {
+            try await withCheckedThrowingContinuation { continuation in
+                let process = Process()
+                process.executableURL = agyExecutable
+                process.arguments = [
+                    "--model", ultraModel,
+                    "--sandbox",
+                    "--disable-slash-commands",
+                    "--output-format", "json",
+                    "--print-timeout", "120s",
+                    "-p", prompt
+                ]
+                process.environment = childEnv
+                process.currentDirectoryURL = workDir
+
+                let stdoutPipe = Pipe()
+                let stderrPipe = Pipe()
+                process.standardOutput = stdoutPipe
+                process.standardError = stderrPipe
+
+                let drainGroup = DispatchGroup()
+                var outData = Data()
+                var errData = Data()
+
+                drainGroup.enter()
+                DispatchQueue.global(qos: .userInitiated).async {
+                    outData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
+                    drainGroup.leave()
+                }
+
+                drainGroup.enter()
+                DispatchQueue.global(qos: .userInitiated).async {
+                    errData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+                    drainGroup.leave()
+                }
+
+                do {
+                    try process.run()
+                } catch {
+                    continuation.resume(throwing: error)
+                    return
+                }
+
+                process.waitUntilExit()
+                drainGroup.wait()
+
+                let outStr = String(data: outData, encoding: .utf8) ?? ""
+                let errStr = String(data: errData, encoding: .utf8) ?? ""
+                continuation.resume(returning: (outStr, errStr, process.terminationStatus))
+            }
+        }.value
+
+        let text: String
+        do {
+            text = try Self.parseAgyJSONResponse(stdoutText)
+        } catch {
+            if exitStatus != 0, !stderrText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let detail = String(stderrText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+                throw NSError(
+                    domain: "GeminiAPI",
+                    code: Int(exitStatus),
+                    userInfo: [NSLocalizedDescriptionKey: "agy headless exited \(exitStatus): \(detail)"]
+                )
+            }
+            throw error
+        }
+
+        let duration = Date().timeIntervalSince(startTime)
+        OpenClickyMessageLogStore.shared.append(
+            lane: "voice",
+            direction: "incoming",
+            event: "gemini.agy_headless.response",
+            fields: [
+                "model": model,
+                "ultraModel": ultraModel,
+                "duration": duration,
+                "durationMs": Self.elapsedMilliseconds(from: startTime, to: Date()),
+                "responseLength": text.count,
+                "transport": "agy_headless"
+            ]
+        )
+
+        return (text: text, duration: duration)
     }
 
     private static func elapsedMilliseconds(from start: Date, to end: Date) -> Int {
